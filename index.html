@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <link rel="icon" type="image/png" href="11.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Обем по ПУП-РУП – УПИ V-338 | Архитектурно бюро Митеви</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Three.js r128 и OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; scroll-behavior: smooth; }
+        body { background-color: #fcfcfc; color: #1a1a1a; line-height: 1.6; overflow-x: hidden; }
+
+        /* Хедър — идентичен с index.html */
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 8%; position: fixed; width: 100%; top: 0;
+            background-color: rgba(252, 252, 252, 0.95); backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 1000; border-bottom: 1px solid #eee;
+        }
+
+        .logo-container { display: flex; align-items: center; gap: 15px; text-decoration: none; }
+        .logo-img { height: 50px; width: auto; object-fit: contain; display: block; }
+        .logo-fallback { height: 42px; width: 42px; display: none; flex-shrink: 0; }
+        .logo-text { font-size: 1.1rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #1a1a1a; }
+        .logo-text span { font-weight: 300; color: #777; text-transform: uppercase; letter-spacing: 2px; }
+
+        nav { display: flex; align-items: center; flex-wrap: wrap; gap: 25px; margin-left: auto; }
+        nav a { text-decoration: none; color: #444; font-size: 0.85rem; letter-spacing: 1px; transition: color 0.3s; }
+        nav a:hover { color: #000; }
+
+        /* Бутон-линк към arch-mitevi.com със златни букви и черен контур */
+        .site-gold-btn {
+            display: inline-block;
+            text-decoration: none;
+            font-size: 0.98rem;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: #d4af37;
+            -webkit-text-stroke: 1px #111;
+            paint-order: stroke fill;
+            text-shadow:
+                -1px -1px 0 #111,
+                 1px -1px 0 #111,
+                -1px  1px 0 #111,
+                 1px  1px 0 #111;
+            padding: 6px 14px;
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            border-radius: 6px;
+            background: #fcfcfc;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .site-gold-btn:hover {
+            color: #e6c453;
+            border-color: #d4af37;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(212, 175, 55, 0.22);
+        }
+
+        /* Плавен скрол с отместване за фиксирания хедър */
+        #viewer-canvas, #balance, #offer, #contact {
+            scroll-margin-top: 96px;
+        }
+
+        /* Заглавна лента над 3D изгледа */
+        .viewer-header {
+            padding: 112px 8% 24px;
+            background: #fcfcfc;
+            border-bottom: 1px solid #eee;
+        }
+        .viewer-header h1 {
+            font-size: 2rem; font-weight: 300; letter-spacing: 1px;
+            color: #1a1a1a; margin-bottom: 8px; line-height: 1.25;
+        }
+        .viewer-header p {
+            font-size: 0.95rem; font-weight: 300; color: #666;
+        }
+
+        /* Видео интро между заглавието и 3D макета */
+        .intro-video-section {
+            padding: 20px 8% 0;
+            background: #fcfcfc;
+        }
+        .intro-video-shell {
+            position: relative;
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #e5e5e5;
+            background: #1c2427;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+        }
+        .intro-video-shell video {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: 460px;
+            object-fit: cover;
+        }
+        /* Компактни и дискретни бутони за видеото */
+        .video-controls {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 4px;
+            border-radius: 6px;
+            background: rgba(20, 20, 20, 0.42);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            opacity: 0.62;
+            transition: opacity 0.25s ease, background 0.25s ease;
+            z-index: 5;
+        }
+        .intro-video-shell:hover .video-controls,
+        .video-controls:focus-within {
+            opacity: 1;
+            background: rgba(20, 20, 20, 0.68);
+        }
+        .video-ctrl-btn {
+            appearance: none;
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.92);
+            font-size: 0.64rem;
+            font-weight: 500;
+            letter-spacing: 0.25px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            line-height: 1.2;
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+        }
+        .video-ctrl-btn:hover {
+            background: rgba(212, 175, 55, 0.22);
+            border-color: #d4af37;
+        }
+        .video-ctrl-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* 3D секция */
+        .viewer-section { padding: 0 8% 60px; background: #fcfcfc; }
+        .canvas-shell {
+            position: relative;
+            width: 100%;
+            height: 620px;
+            margin-top: 24px;
+            border: 1px solid #e5e5e5;
+            border-radius: 6px;
+            overflow: hidden;
+            background: linear-gradient(180deg, #dbe8f4 0%, #eef2f5 52%, #e6e4df 100%);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+        }
+        #three-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: grab;
+        }
+        #three-canvas:active { cursor: grabbing; }
+
+        /* Плаващ етикет за компас / ориентация */
+        .viewport-badge {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            background: rgba(252, 252, 252, 0.88);
+            backdrop-filter: blur(4px);
+            border: 1px solid #e6e6e6;
+            border-radius: 4px;
+            padding: 6px 12px;
+            font-size: 0.72rem;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #444;
+            pointer-events: none;
+        }
+
+        /* 2D компас в реално време */
+        .compass-widget {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: rgba(252, 252, 252, 0.9);
+            backdrop-filter: blur(4px);
+            border: 1px solid #dcdcdc;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .compass-ring {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            transition: transform 0.05s linear;
+        }
+        .compass-n {
+            position: absolute;
+            top: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.62rem;
+            font-weight: 700;
+            color: #c94c2c;
+            line-height: 1;
+        }
+        .compass-needle {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-bottom: 14px solid #e6a117;
+        }
+        .compass-needle-south {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 4px solid transparent;
+            border-right: 4px solid transparent;
+            border-top: 12px solid #555;
+        }
+
+        /* Панел с контроли под 3D изгледа */
+        .controls-panel {
+            margin-top: 16px;
+            padding: 18px 20px;
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+        }
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .control-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #777;
+            min-width: 90px;
+        }
+        .pill-btn {
+            appearance: none;
+            border: 1px solid #d9d9d9;
+            background: #fcfcfc;
+            color: #333;
+            font-size: 0.78rem;
+            font-weight: 400;
+            letter-spacing: 0.4px;
+            padding: 7px 13px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .pill-btn:hover { border-color: #1a1a1a; color: #000; }
+        .pill-btn.active {
+            background: #1a1a1a;
+            border-color: #1a1a1a;
+            color: #fff;
+        }
+        .sun-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 220px;
+            max-width: 360px;
+        }
+        .sun-group input[type="range"] {
+            flex: 1;
+            accent-color: #1a1a1a;
+            cursor: pointer;
+        }
+        .sun-val {
+            font-size: 0.78rem;
+            color: #555;
+            min-width: 44px;
+            text-align: right;
+        }
+        .viewer-hint {
+            margin-top: 10px;
+            font-size: 0.78rem;
+            font-weight: 300;
+            color: #777;
+            text-align: center;
+        }
+
+        /* Секция Показатели */
+        .specs-section { padding: 36px 8%; background: #fff; border-top: 1px solid #eee; }
+        .section-title {
+            font-size: 1.8rem; font-weight: 300; letter-spacing: 2px;
+            text-transform: uppercase; margin-bottom: 14px; text-align: center;
+        }
+
+        /* Секции Работен баланс и Оферта */
+        .doc-section {
+            padding: 72px 8%;
+            border-top: 1px solid #eee;
+        }
+        .doc-section.alt-bg { background: #f8f8f6; }
+        .doc-section.white-bg { background: #fff; }
+        .doc-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .doc-lead {
+            font-size: 0.94rem;
+            font-weight: 300;
+            color: #555;
+            text-align: center;
+            max-width: 920px;
+            margin: 0 auto 34px;
+            line-height: 1.7;
+        }
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            background: #fff;
+            border: 1px solid #e7e5e0;
+            border-radius: 8px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.025);
+        }
+        .doc-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            text-align: left;
+            min-width: 680px;
+        }
+        .doc-table thead th {
+            background: #1a1a1a;
+            color: #fff;
+            font-weight: 500;
+            font-size: 0.78rem;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            padding: 15px 18px;
+            border-bottom: 2px solid #d4af37;
+        }
+        .doc-table tbody td {
+            padding: 14px 18px;
+            border-bottom: 1px solid #efefef;
+            color: #2c2c2c;
+            vertical-align: top;
+            line-height: 1.55;
+        }
+        .doc-table tbody tr:last-child td { border-bottom: none; }
+        .doc-table tbody tr:hover { background: #faf9f6; }
+        .doc-table .row-highlight {
+            background: #fcfaf3;
+            font-weight: 500;
+        }
+        .doc-table .price-total {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background: #1a1a1a;
+            color: #e6c453;
+            font-weight: 600;
+            font-size: 0.82rem;
+            letter-spacing: 0.4px;
+        }
+
+        .info-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 22px;
+            margin-top: 26px;
+        }
+        .info-box {
+            background: #fff;
+            border: 1px solid #e7e5e0;
+            border-left: 3px solid #1a1a1a;
+            border-radius: 6px;
+            padding: 24px 26px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.02);
+        }
+        .info-box.gold-accent { border-left-color: #d4af37; }
+        .info-box.risk-accent { border-left-color: #c94c2c; }
+        .info-box h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+        }
+        .info-box p, .info-box li {
+            font-size: 0.88rem;
+            font-weight: 300;
+            color: #444;
+            line-height: 1.65;
+        }
+        .info-box ul {
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .info-box .risk-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #c94c2c;
+            background: #fdf0ec;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-right: 6px;
+        }
+
+        /* Галерия от 3 изображения между офертата и следваща стъпка */
+        .offer-gallery {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-top: 26px;
+        }
+        .offer-gallery-card {
+            background: #fff;
+            border: 1px solid #e7e5e0;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.03);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .offer-gallery-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+        }
+        .offer-gallery-card img {
+            width: 100%;
+            height: 240px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .next-step-banner {
+            margin-top: 26px;
+            background: #1a1a1a;
+            color: #f3f3f3;
+            border-radius: 8px;
+            padding: 24px 28px;
+            border-left: 4px solid #d4af37;
+        }
+        .next-step-banner h3 {
+            font-size: 0.92rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #e6c453;
+            margin-bottom: 8px;
+        }
+        .next-step-banner p {
+            font-size: 0.9rem;
+            font-weight: 300;
+            color: #dcdcdc;
+            line-height: 1.65;
+        }
+
+        .summary-bar {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 12px 22px;
+            font-size: 0.88rem;
+            color: #333;
+            background: #fcfcfc;
+            border: 1px solid #e7e5e0;
+            border-radius: 6px;
+            padding: 16px 24px;
+        }
+        .summary-highlight {
+            background: #fcfaf3;
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            padding: 4px 12px;
+            border-radius: 4px;
+            color: #1a1a1a;
+        }
+
+        /* Секция Контакти — идентична с index.html */
+        .contact { padding: 90px 8%; background-color: #f7f7f7; }
+        .contact-container { max-width: 900px; margin: 0 auto; background: #fff; padding: 50px; border: 1px solid #eee; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px; margin-top: 30px; }
+        .contact-card h4 { font-size: 1.1rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; color: #1a1a1a; }
+        .contact-card p, .contact-card a { font-size: 1rem; color: #555; font-weight: 300; text-decoration: none; line-height: 1.8; }
+        .contact-card a:hover { color: #000; text-decoration: underline; }
+
+        footer { padding: 40px 8%; text-align: center; font-size: 0.8rem; color: #888; border-top: 1px solid #eee; background-color: #fff; }
+
+        /* Мобилна адаптация */
+        @media (max-width: 768px) {
+            header { padding: 12px 5%; flex-direction: column; gap: 10px; align-items: flex-start; }
+            .logo-img { height: 38px; }
+            .logo-text { font-size: 0.92rem; }
+            nav { gap: 14px; margin-left: 0; }
+            nav a { font-size: 0.78rem; }
+            .viewer-header { padding: 128px 5% 18px; }
+            .viewer-header h1 { font-size: 1.45rem; }
+            .intro-video-section { padding: 16px 5% 0; }
+            .viewer-section { padding: 0 5% 44px; }
+            .canvas-shell { height: 420px; }
+            .contact-container { padding: 28px 22px; }
+            .offer-gallery { grid-template-columns: 1fr; }
+            .offer-gallery-card img { height: 220px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="logo-container">
+            <img src="11.png" alt="Лого Архитектурно бюро Митеви" class="logo-img" id="logoImg"
+                 onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='block';">
+            <svg id="logoFallback" class="logo-fallback" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Лого Архитектурно бюро Митеви">
+                <rect x="4" y="4" width="40" height="40" stroke="#1a1a1a" stroke-width="1.5"/>
+                <path d="M12 36V20L24 11L36 20V36" stroke="#1a1a1a" stroke-width="1.5" stroke-linejoin="miter"/>
+                <path d="M24 11V36" stroke="#777" stroke-width="1"/>
+                <path d="M12 36H36" stroke="#1a1a1a" stroke-width="1.5"/>
+            </svg>
+            <div class="logo-text">Архитектурно бюро <span>Митеви</span></div>
+        </a>
+        <nav>
+            <a href="#top">Начало</a>
+            <a href="#viewer-canvas">3D обект</a>
+            <a href="#balance">Баланс</a>
+            <a href="#offer">Оферта</a>
+            <a href="https://arch-mitevi.com" target="_blank" rel="noopener noreferrer" class="site-gold-btn">arch-mitevi.com</a>
+        </nav>
+    </header>
+
+    <section class="viewer-header" id="top">
+        <h1>УПИ V-338 — 3D Обем по ПУП-РУП</h1>
+        <p>кв. 383, 10-ти м.р., зона Смф („за жил. стр.“), гр. Варна · ул. „Д-р Пискюлиев“ № 7 · Заповед № Г-486/04.12.2026 г.</p>
+    </section>
+
+    <section class="intro-video-section" aria-label="Интро видео Архитектурно бюро Митеви">
+        <div class="intro-video-shell">
+            <video id="introVideo" autoplay muted loop playsinline preload="auto" poster="11.png">
+                <source src="Logo MP4.mp4" type="video/mp4">
+                <source src="intro.mp4" type="video/mp4">
+                Вашият браузър не поддържа HTML5 видео.
+            </video>
+            <div class="video-controls" role="group" aria-label="Контроли на видеото">
+                <button type="button" class="video-ctrl-btn" id="btnVideoPlayPause" aria-label="Пауза или пускане на видеото">
+                    ⏸ Пауза
+                </button>
+                <button type="button" class="video-ctrl-btn" id="btnVideoMute" aria-label="Включване или изключване на звука">
+                    🔇 Звук
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section class="viewer-section" id="viewer-canvas">
+        <div class="canvas-shell" id="canvasShell">
+            <canvas id="three-canvas"></canvas>
+            <div class="viewport-badge">ПУП-РУП · Мащаб в метри · Ср. к. тер. 37.75 м · К. корниз 63.94 / Било 66.29</div>
+            <div class="compass-widget" title="Посока Север (по Revit)">
+                <div class="compass-ring" id="compassRing">
+                    <span class="compass-n">С</span>
+                    <div class="compass-needle"></div>
+                    <div class="compass-needle-south"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-panel">
+            <!-- Слоеве -->
+            <div class="control-row">
+                <span class="control-label">Слоеве</span>
+                <button class="pill-btn active" data-layer="basement">Сутерен (-1)</button>
+                <button class="pill-btn active" data-layer="f1_3">База (ет. 1–3)</button>
+                <button class="pill-btn active" data-layer="steps">Стъпки (47.65–56.65)</button>
+                <button class="pill-btn active" data-layer="tower">Високо тяло (М/Г+9)</button>
+                <button class="pill-btn active" data-layer="roofs">Покривни 45° равнини</button>
+                <button class="pill-btn active" data-layer="site">Контекст и улици</button>
+                <button class="pill-btn active" data-layer="labels">Надписи и север</button>
+            </div>
+            <!-- Камери -->
+            <div class="control-row">
+                <span class="control-label">Изглед</span>
+                <button class="pill-btn active" data-cam="overview">Аксонометрия (СИ – ъгъл)</button>
+                <button class="pill-btn" data-cam="street">Изток (ул. Д-р Пискюлиев)</button>
+                <button class="pill-btn" data-cam="north">Север (стъпки IV-337)</button>
+                <button class="pill-btn" data-cam="courtyard">Запад (двор / стъпки)</button>
+                <button class="pill-btn" data-cam="south">Юг (калкан VI-339)</button>
+                <button class="pill-btn" data-cam="top">План (отгоре)</button>
+            </div>
+            <!-- Помощни инструменти -->
+            <div class="control-row">
+                <span class="control-label">Опции</span>
+                <button class="pill-btn" id="btnAutoRotate">Авто-въртене</button>
+                <button class="pill-btn" id="btnReset">Нулиране</button>
+                <div class="sun-group">
+                    <span class="control-label" style="min-width:auto;">Слънце</span>
+                    <input type="range" id="sunSlider" min="0" max="360" value="135" aria-label="Азимут на слънцето">
+                    <span class="sun-val" id="sunVal">135°</span>
+                </div>
+            </div>
+        </div>
+        <p class="viewer-hint">Въртене: ляв бутон · Мащаб: скрол · Преместване: десен бутон</p>
+    </section>
+
+    <!-- Компактна информационна лента с основните показатели по ПУП -->
+    <section class="specs-section" id="specs">
+        <div class="summary-bar">
+            <span><strong>УПИ V-338:</strong> 271 кв.м</span>
+            <span style="color:#ccc;">|</span>
+            <span><strong>ЗП макс.:</strong> &le; 162.6 кв.м</span>
+            <span style="color:#ccc;">|</span>
+            <span><strong>Плътност:</strong> &le; 60%</span>
+            <span style="color:#ccc;">|</span>
+            <span><strong>Кинт:</strong> &le; 5.00 (1 355.0 кв.м)</span>
+            <span style="color:#ccc;">|</span>
+            <span><strong>Етажност:</strong> М/Г+9 / М/Г+5</span>
+            <span style="color:#ccc;">|</span>
+            <span><strong>Озеленяване:</strong> &ge; 30% (81.3 кв.м)</span>
+            <span style="color:#ccc;">|</span>
+            <span class="summary-highlight"><strong>Надземно РЗП:</strong> ~950–1 020 кв.м · <strong>Обща (с -1):</strong> ~1 220–1 290 кв.м</span>
+        </div>
+    </section>
+
+    <!-- Секция Работен баланс на площите -->
+    <section class="doc-section alt-bg" id="balance">
+        <div class="doc-container">
+            <h2 class="section-title">Работен баланс на площите</h2>
+            <p class="doc-lead">
+                УПИ V-338 (кв. 383, зона Смф „за жил. стр.“, гр. Варна) · площ 271 кв.м · Плътност &le; 60% (макс. ЗП 162.6 кв.м) · Кинт &le; 5.00 (макс. РЗП 1 355.0 кв.м) · Озеленяване &ge; 30% (81.3 кв.м, вкл. 1/4 дърв. раст. &approx; 20.3 кв.м) · предно тяло М/Г+9 (к. 63.94 / 66.29) и задно стъпаловидно тяло М/Г+5 (47.65–59.30) · сутерен (-1) до 100% по РУП.
+            </p>
+
+            <div class="table-wrap">
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Показател</th>
+                            <th>Теоретичен максимум (по ПУП)</th>
+                            <th>Реалистичен сценарий (по РУП)</th>
+                            <th>Допускане / Бележка</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>ЗП (ет. 1–3, до к. 47.65 / +9 м)</strong></td>
+                            <td>162.6 кв.м</td>
+                            <td>~121 кв.м (Пзастр. ~44.7%)</td>
+                            <td>Предно ~84 кв.м (~9.5 &times; 8.85 м) + задно ~37 кв.м (~6.5 &times; 5.74 м, отстъп 3 м от IV-337)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ЗП (ет. 4, 47.65–50.65, отстъп 4 м)</strong></td>
+                            <td>162.6 кв.м</td>
+                            <td>~115 кв.м</td>
+                            <td>Предно ~84 кв.м + задно ~31 кв.м (стъпка +1 м навътре)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ЗП (ет. 5, 50.65–53.65, отстъп 5 м)</strong></td>
+                            <td>162.6 кв.м</td>
+                            <td>~108 кв.м</td>
+                            <td>Предно ~84 кв.м + задно ~24 кв.м (стъпка +2 м навътре)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ЗП (ет. 6, 53.65–56.65, отстъп 6 м)</strong></td>
+                            <td>162.6 кв.м</td>
+                            <td>~102 кв.м</td>
+                            <td>Предно ~84 кв.м + задно ~18 кв.м (стъпка +3 м навътре)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ЗП (56.65–63.94, горни нива предно тяло)</strong></td>
+                            <td>162.6 кв.м/ет.</td>
+                            <td>~84 кв.м/ет.</td>
+                            <td>Задното тяло завършва на к. 59.30 (+2.65 м с 45° скос; ~10 кв.м условна площ при използване)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ЗП (подпокривно ниво 63.94–66.29, 45°)</strong></td>
+                            <td>162.6 кв.м</td>
+                            <td>~63–70 кв.м</td>
+                            <td>45° скос от ул. „Д-р Пискюлиев“ (2.35 м) намалява горната равнина до ~63 кв.м</td>
+                        </tr>
+                        <tr class="row-highlight">
+                            <td><strong>Надземно РЗП</strong></td>
+                            <td>1 355.0 кв.м</td>
+                            <td>~950–1 020 кв.м</td>
+                            <td>Ефективен Кинт ~3.51–3.76 (около 70–75% от макс. Кинт; уточнява се с точната етажност на М/Г+9)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Нежилищен партер (ет. 1)</strong></td>
+                            <td>–</td>
+                            <td>~121 кв.м бруто</td>
+                            <td>~65–80 кв.м обект след вход, стълбищно ядро и автоасансьор (~18–20 кв.м)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Жилищни етажи (ет. 2–9/10)</strong></td>
+                            <td>–</td>
+                            <td>~830–900 кв.м бруто</td>
+                            <td>~660–730 кв.м ориентировъчна светла/чиста площ (~18–22% общи части в тясно ~84 м² петно, допускане)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Сутерен (-1)</strong></td>
+                            <td>~271.0 кв.м (100% по пунктир)</td>
+                            <td>~271 кв.м бруто (~245–250 кв.м светло)</td>
+                            <td>Не влиза в Кинт; при нужда от естествен терен за 1/4 дърв. раст. петното може да се намали</td>
+                        </tr>
+                        <tr class="row-highlight">
+                            <td><strong>Обща прогнозна РЗП (със сутерен -1)</strong></td>
+                            <td>~1 626.0 кв.м</td>
+                            <td>~1 220–1 290 кв.м</td>
+                            <td>Надземно РЗП + сутерен (-1)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Брой обекти</strong></td>
+                            <td>–</td>
+                            <td>~8–9 апартамента + 1 обект (или 7–8 с мезонет)</td>
+                            <td>По 1 апартамент на етаж (с тераси на север в отстъпените етажи)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="info-grid-2">
+                <div class="info-box risk-accent">
+                    <h3>Паркиране и реализуемост</h3>
+                    <ul>
+                        <li><strong>Необходими места (ориентировъчно):</strong> При 8–9 жилища + 1 нежилищен партер &rarr; ~9–11 паркоместа (мин. 1 на жилище + места за партера по Наредба № РД-02-20-2; точният норматив зависи от действащата общинска наредба и функцията на партера).</li>
+                        <li><strong>Капацитет на сутерен (-1):</strong> С потвърденото 100% застрояване на парцела (~271 кв.м бруто) капацитетът нараства осезаемо спрямо предишната оценка (~185 кв.м). Светлата ширина между укрепванията по двата калкана остава 7.73–8.16 м, което запазва невъзможността за стандартна рампа + 90° паркиране (10.5–11.0 м). С автомобилен асансьор (~18–20 кв.м) и ядро (~20–25 кв.м) остават ~200 кв.м полезна гаражна площ — ориентировъчно ~6–7 конвенционални или ~10–12 места с двуетажни платформи (при светла височина ~3.50–3.80 м).</li>
+                        <li><span class="risk-tag">Риск</span>Едно подземно ниво (-1) с автоасансьор и платформи може да покрие ~9–11 нужни места. Ако обаче общината изиска редуциране на сутерена заради 1/4 дървесна растителност (20.3 кв.м) върху естествен терен, капацитетът пада обратно към ~6–8 места и се връща рискът от сутерен (-2) или редуциране на броя апартаменти.</li>
+                    </ul>
+                </div>
+
+                <div class="info-box gold-accent">
+                    <h3>Тясно място и препоръка</h3>
+                    <ul>
+                        <li><strong>Силуетът по РУП и тясната форма (~8.75 м) са реалният ограничител</strong> — не Кинт 5.00 и не Пзастр. 60%. Ефективният Кинт пада до ~3.5–3.8, а автоасансьорът отнема площ от малкия партер.</li>
+                        <li><strong>Критична проверка преди идеен проект:</strong> потвърди в Община Варна дали 30% озеленяване (81.3 кв.м) и 1/4 дърв. растителност (20.3 кв.м) се допускат върху плочата на 100% сутерен (-1).</li>
+                        <li><strong>Следваща стъпка в DWG и Revit:</strong> измери точната стойност за границата между високото и задното тяло (FRONT_BLOCK_DEPTH_M, текущо ~9.50 м), уточни светлата височина на сутерен (-1) за платформи (~3.50–3.80 м вместо 3.20 м) и разпределението на етажите по М/Г+9, след което премини към квартирография по етажи.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секция Оферта за инвестиционно проектиране -->
+    <section class="doc-section white-bg" id="offer">
+        <div class="doc-container">
+            <h2 class="section-title">Оферта за инвестиционно проектиране</h2>
+            <p class="doc-lead">
+                ул. „Д-р Пискюлиев“ № 7 · УПИ V-338 (271 кв.м, зона Смф „за жил. стр.“) · одобрен ПУП-РУП (Заповед № Г-486/04.12.2026 г.), свързано на два калкана към УПИ VI-339 и УПИ IV-337 (по високото предно тяло). Ориентировъчна реалистична надземна РЗП ~950–1 020 кв.м + сутерен (-1) ~271 кв.м.
+            </p>
+
+            <div class="table-wrap">
+                <table class="doc-table">
+                    <thead>
+                        <tr>
+                            <th>Фаза</th>
+                            <th>Основен обхват</th>
+                            <th>Срок</th>
+                            <th>Плащане / Цена</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Идеен проект (ИП)</strong></td>
+                            <td>Функционални разпределения по етажи (вкл. решение за паркиране в сутерен -1), обемно проучване в рамките на одобрения РУП, разрези, фасади и 3D визуализации</td>
+                            <td>до 15 работни дни</td>
+                            <td><strong>9.5 €/кв.м</strong><br>35% от общ прогнозен хонорар</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Технически проект (ТП)</strong></td>
+                            <td>Пълен комплект чертежи и изчисления по всички части за съгласуване, оценка за съответствие и издаване на Разрешение за строеж</td>
+                            <td>45 работни дни след окончателното приемане на архитектурния проект от инвеститора</td>
+                            <td><strong>+9.5 €/кв.м</strong><br>35% от общ прогнозен хонорар при започване работа на екипа от инженери</td>
+                        </tr>
+                        <tr class="row-highlight">
+                            <td><strong>Предаване на проектна документация</strong></td>
+                            <td>Окомплектоване и предаване на пълния пакет проектни книжа за съгласуване и внасяне в общината</td>
+                            <td>При завършване на ТП</td>
+                            <td><strong>+8 €/кв.м</strong><br>30% от окончателната квадратура на проекта при предаването<br><span class="price-total">27 €/кв.м комплексно проектиране</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="info-grid-2">
+                <div class="info-box gold-accent">
+                    <h3>Включени части</h3>
+                    <ul>
+                        <li>Архитектура</li>
+                        <li>Конструкции</li>
+                        <li>Електроинсталации, ВиК и ОВК</li>
+                        <li>Енергийна ефективност (ЕЕ) и Пожарна безопасност (ПБ)</li>
+                        <li>ПБЗ, ПУСО, Паркоустройство и благоустрояване и всички други необходими пред органите на общината за получаване на разрешение за строеж</li>
+                    </ul>
+                </div>
+
+                <div class="info-box">
+                    <h3>Извън обхвата (такси и услуги)</h3>
+                    <ul>
+                        <li>Държавни, общински и административни такси за съгласуване и издаване на Разрешение за строеж</li>
+                        <li>Такси за изходни данни и предварителни договори към експлоатационни дружества (Енерго-Про, ВиК – Варна и др.)</li>
+                        <li>Геодезическо заснемане, трасиране и инженерно-геоложки доклад (извършват се от правоспособни подизпълнители или се договарят отделно)</li>
+                        <li>Комплексен доклад за оценка на съответствието (надзорна фирма)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 3 изображения едно до друго между офертата и следваща стъпка -->
+            <div class="offer-gallery" aria-label="Предварителни материали и визуализации">
+                <div class="offer-gallery-card">
+                    <img src="1.jpeg" alt="Архитектурен чертеж – разпределение" onerror="this.src='https://placehold.co/600x400/e9e6e0/444?text=1.jpeg';">
+                </div>
+                <div class="offer-gallery-card">
+                    <img src="2.jpeg" alt="Архитектурна фасада" onerror="this.src='https://placehold.co/600x400/e9e6e0/444?text=2.jpeg';">
+                </div>
+                <div class="offer-gallery-card">
+                    <img src="3.jpeg" alt="3D визуализация на сградата" onerror="this.src='https://placehold.co/600x400/e9e6e0/444?text=3.jpeg';">
+                </div>
+            </div>
+
+            <div class="next-step-banner">
+                <h3>Следваща стъпка</h3>
+                <p>За стартиране на идейната фаза са необходими: потвърждение на заданието (предпочитани видове и брой жилища, функция на партера и др.), решение за начина на паркиране в сутерен (-1), актуална скица от СГКК-Варна и документ за собственост.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Секция Контакти -->
+    <section class="contact" id="contact">
+        <h2 class="section-title">Свържете се с нас</h2>
+        <div class="contact-container">
+            <div class="contact-grid">
+                <div class="contact-card">
+                    <h4>Архитектурен колектив</h4>
+                    <p>арх. Димитър Митев</p>
+                    <p>арх. Веселка Митева</p>
+                    <p>арх. Калина Митева</p>
+                </div>
+                <div class="contact-card">
+                    <h4>Директен контакт</h4>
+                    <p>Тел: <a href="tel:0896639252">0896 639 252</a></p>
+                    <p>Имейл: <a href="mailto:arch.mitev.87@gmail.com">arch.mitev.87@gmail.com</a></p>
+                </div>
+                <div class="contact-card">
+                    <h4>Адрес на офиса</h4>
+                    <p>гр. Варна</p>
+                    <p>ул. „Васил Кънчев“ №10</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; Архитектурно бюро Митеви. Всички права запазени.</p>
+    </footer>
+
+    <script>
+        (function () {
+            /* =====================================================================
+               Геометрия по РУП и Revit модела за УПИ V-338 (кв. 383, гр. Варна)
+               Локална координатна система на парцела (в метри):
+                 +X = Изток-североизток (към ул. „Д-р Пискюлиев“)
+                 -X = Запад-югозапад   (към задния двор / УПИ I-335,599,600)
+                 -Z = Север-северозапад (към УПИ IV-337 — 3 м отстъп и стъпалата)
+                 +Z = Юг-югоизток       (към УПИ VI-339 — калкан по цяла дълбочина)
+                 +Y = Височина над кота ниво двор 38.65 м (= 0.00)
+               Цялата сцена се завърта на +21.5° около Y спрямо Истинския Север,
+               за да съвпадне с ориентацията от Revit (TOP view).
+               ===================================================================== */
+            const LOT_W = 8.75;            // ср. ширина (юг–север: 8.53 м запад / 8.96 м изток)
+            const LOT_D = 30.95;           // ср. дълбочина (запад–изток: 30.81 м юг / 31.13 м север)
+            const STREET_W = 19.0;         // ул. „Д-р Пискюлиев“ (~20 м по ПУП)
+            const CROSS_STREET_W = 11.0;   // ул. „Парижка комуна“ (северно от 337/336)
+            const CROSS_STREET_Z = -27.5;  // ос на ул. „Парижка комуна“ спрямо центъра на V-338
+
+            const FRONT_SETBACK = 3.00;    // предно отдръпване от улицата
+            const FRONT_BLOCK_D = 9.50;    // дълбочина на високото предно тяло (М/Г+9)
+            const REAR_BLOCK_D  = 6.50;    // дълбочина на задното стъпаловидно тяло (М/Г+5)
+            const REAR_NORTH_SETBACK = 3.00; // отстъп от северната граница IV-337
+
+            const TOWER_EAVE_H  = 25.29;   // к. корниз 63.94 - 38.65
+            const TOWER_RIDGE_H = 27.64;   // к. било 66.29 - 38.65 (скос 45°: 2.35 м)
+            const TOWER_SLOPE_RUN = TOWER_RIDGE_H - TOWER_EAVE_H; // 2.35 м
+
+            const REAR_BASE_H = 9.00;      // до к. 47.65
+            const REAR_STEP_H = 3.00;      // 3 стъпки: 47.65 -> 50.65 -> 53.65 -> 56.65
+            const REAR_TOP_H  = 20.65;     // к. 59.30 - 38.65 (+2.65 м над 56.65)
+            const REAR_SLOPE_RUN = REAR_TOP_H - (REAR_BASE_H + 3 * REAR_STEP_H); // 2.65 м
+
+            /* Завъртане на парцела спрямо Истинския Север (0° = world -Z) */
+            const LOT_ROT_DEG = 21.5;
+            const LOT_ROT_RAD = LOT_ROT_DEG * Math.PI / 180;
+
+            function localToWorld(lx, ly, lz) {
+                const c = Math.cos(LOT_ROT_RAD);
+                const s = Math.sin(LOT_ROT_RAD);
+                return [lx * c + lz * s, ly, -lx * s + lz * c];
+            }
+
+            /* Гранични координати на УПИ V-338 в локални оси */
+            const xLotWest   = -LOT_D / 2;                      // -15.475
+            const xLotEast   =  LOT_D / 2;                      // +15.475
+            const zLotNorth  = -LOT_W / 2;                      // -4.375 (към IV-337)
+            const zLotSouth  =  LOT_W / 2;                      // +4.375 (калкан VI-339)
+
+            const xTowerEast = xLotEast - FRONT_SETBACK;        // +12.475
+            const xTowerWest = xTowerEast - FRONT_BLOCK_D;      // +2.975
+            const xRearWest  = xTowerWest - REAR_BLOCK_D;       // -3.525
+
+            const canvas = document.getElementById('three-canvas');
+            const shell = document.getElementById('canvasShell');
+
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+
+            const scene = new THREE.Scene();
+
+            const camera = new THREE.PerspectiveCamera(40, shell.clientWidth / shell.clientHeight, 0.2, 500);
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI * 0.92;
+            controls.minDistance = 10;
+            controls.maxDistance = 180;
+
+            const initCam = localToWorld(24, 30, -46);
+            const initTarget = localToWorld(4, 10, 0);
+            camera.position.set(...initCam);
+            controls.target.set(...initTarget);
+            controls.update();
+
+            const hemiLight = new THREE.HemisphereLight(0xf4f8fc, 0x7c8276, 0.72);
+            scene.add(hemiLight);
+
+            const sunLight = new THREE.DirectionalLight(0xfff6e8, 0.95);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 5;
+            sunLight.shadow.camera.far = 200;
+            const dShadow = 58;
+            sunLight.shadow.camera.left = -dShadow;
+            sunLight.shadow.camera.right = dShadow;
+            sunLight.shadow.camera.top = dShadow;
+            sunLight.shadow.camera.bottom = -dShadow;
+            sunLight.shadow.bias = -0.0005;
+            scene.add(sunLight);
+
+            function updateSun(azimuthDeg) {
+                const rad = azimuthDeg * Math.PI / 180;
+                const elev = 42 * Math.PI / 180;
+                const dist = 76;
+                sunLight.position.set(
+                    dist * Math.cos(elev) * Math.sin(rad),
+                    dist * Math.sin(elev),
+                    dist * Math.cos(elev) * Math.cos(rad)
+                );
+            }
+            updateSun(135);
+
+            /* Основни слоеве (worldGroup е завъртян спрямо Истинския Север) */
+            const worldGroup = new THREE.Group();
+            worldGroup.rotation.y = LOT_ROT_RAD;
+            scene.add(worldGroup);
+
+            const layers = {
+                site: new THREE.Group(),
+                labels: new THREE.Group(),
+                basement: new THREE.Group(),
+                f1_3: new THREE.Group(),
+                steps: new THREE.Group(),
+                tower: new THREE.Group(),
+                roofs: new THREE.Group()
+            };
+            Object.values(layers).forEach(g => worldGroup.add(g));
+
+            /* Отделна група в световни координати за стрелката Север */
+            const northWorldLayer = new THREE.Group();
+            scene.add(northWorldLayer);
+
+            /* Помощник за паралелепипед */
+            function makeBox(wX, hY, dZ, xCenter, yBottom, zCenter, colorHex, edgeHex, opts) {
+                const options = opts || {};
+                const group = new THREE.Group();
+                const geom = new THREE.BoxGeometry(wX, Math.max(0.05, hY), dZ);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: colorHex,
+                    roughness: 0.85,
+                    metalness: 0.02,
+                    transparent: Boolean(options.transparent),
+                    opacity: options.opacity !== undefined ? options.opacity : 1.0
+                });
+                const mesh = new THREE.Mesh(geom, mat);
+                mesh.position.set(xCenter, yBottom + hY / 2, zCenter);
+                mesh.castShadow = !options.transparent;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+
+                const edgesGeom = new THREE.EdgesGeometry(geom, 18);
+                const edgesMat = new THREE.LineBasicMaterial({
+                    color: edgeHex || 0x1f1e1c,
+                    transparent: options.edgeOpacity !== undefined && options.edgeOpacity < 1,
+                    opacity: options.edgeOpacity !== undefined ? options.edgeOpacity : 1.0
+                });
+                const lines = new THREE.LineSegments(edgesGeom, edgesMat);
+                lines.position.copy(mesh.position);
+                group.add(lines);
+                return group;
+            }
+
+            /* Помощник за произволен плътен шестостен (без rotateX завъртания!)
+               b0..b3 = дъно (WN, WS, ES, EN), t0..t3 = връх (WN, WS, ES, EN) */
+            function makeHexPrism(b0, b1, b2, b3, t0, t1, t2, t3, colorHex, edgeHex) {
+                const group = new THREE.Group();
+                const pushTri = (arr, a, b, c) => {
+                    arr.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+                };
+                const verts = [];
+                // Горе (+Y)
+                pushTri(verts, t0, t1, t2); pushTri(verts, t0, t2, t3);
+                // Долу (-Y)
+                pushTri(verts, b0, b3, b2); pushTri(verts, b0, b2, b1);
+                // Запад (-X)
+                pushTri(verts, b0, b1, t1); pushTri(verts, b0, t1, t0);
+                // Юг (+Z)
+                pushTri(verts, b1, b2, t2); pushTri(verts, b1, t2, t1);
+                // Изток (+X)
+                pushTri(verts, b2, b3, t3); pushTri(verts, b2, t3, t2);
+                // Север (-Z)
+                pushTri(verts, b3, b0, t0); pushTri(verts, b3, t0, t3);
+
+                const geom = new THREE.BufferGeometry();
+                geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+                geom.computeVertexNormals();
+
+                const mat = new THREE.MeshStandardMaterial({
+                    color: colorHex,
+                    roughness: 0.85,
+                    metalness: 0.02
+                });
+                const mesh = new THREE.Mesh(geom, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+
+                const edgesGeom = new THREE.EdgesGeometry(geom, 15);
+                const edgesMat = new THREE.LineBasicMaterial({ color: edgeHex || 0x1f1e1c });
+                group.add(new THREE.LineSegments(edgesGeom, edgesMat));
+                return group;
+            }
+
+            /* Текстура с фина щриховка за скатните 45° равнини */
+            function createRoofHatchTexture() {
+                const c = document.createElement('canvas');
+                c.width = 256;
+                c.height = 256;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#e6644c';
+                ctx.fillRect(0, 0, 256, 256);
+                ctx.strokeStyle = 'rgba(74, 29, 18, 0.28)';
+                ctx.lineWidth = 3;
+                for (let x = 0; x <= 256; x += 24) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, 256);
+                    ctx.stroke();
+                }
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(3, 1);
+                return tex;
+            }
+            const roofHatchTex = createRoofHatchTexture();
+
+            /* Единичен наклонен червен скат с леко отместване по нормалата */
+            function buildRoofQuad(p1, p2, p3, p4, edgeHex) {
+                const group = new THREE.Group();
+                const verts = new Float32Array([
+                    p1[0], p1[1], p1[2],
+                    p2[0], p2[1], p2[2],
+                    p3[0], p3[1], p3[2],
+                    p1[0], p1[1], p1[2],
+                    p3[0], p3[1], p3[2],
+                    p4[0], p4[1], p4[2]
+                ]);
+                const uvs = new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]);
+                const geom = new THREE.BufferGeometry();
+                geom.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+                geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+                geom.computeVertexNormals();
+
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0xffffff,
+                    map: roofHatchTex,
+                    roughness: 0.62,
+                    metalness: 0.04,
+                    side: THREE.DoubleSide
+                });
+                const mesh = new THREE.Mesh(geom, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+
+                const lineGeom = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(...p1),
+                    new THREE.Vector3(...p2),
+                    new THREE.Vector3(...p3),
+                    new THREE.Vector3(...p4)
+                ]);
+                group.add(new THREE.LineLoop(lineGeom, new THREE.LineBasicMaterial({ color: edgeHex || 0x3a1810 })));
+                return group;
+            }
+
+            /* Плоски кадастрални контури на терена */
+            function addLotOutline(xMin, xMax, zMin, zMax, yH, colorHex, opacity) {
+                const pts = [
+                    new THREE.Vector3(xMin, yH, zMin),
+                    new THREE.Vector3(xMax, yH, zMin),
+                    new THREE.Vector3(xMax, yH, zMax),
+                    new THREE.Vector3(xMin, yH, zMax)
+                ];
+                const geom = new THREE.BufferGeometry().setFromPoints(pts);
+                const mat = new THREE.LineBasicMaterial({
+                    color: colorHex || 0x1f281d,
+                    transparent: opacity !== undefined && opacity < 1,
+                    opacity: opacity !== undefined ? opacity : 0.8
+                });
+                layers.site.add(new THREE.LineLoop(geom, mat));
+            }
+
+            function createStreetLabelMesh(text, widthM, depthM) {
+                const c = document.createElement('canvas');
+                c.width = 1024;
+                c.height = 256;
+                const ctx = c.getContext('2d');
+                ctx.clearRect(0, 0, c.width, c.height);
+
+                ctx.font = '700 94px Montserrat, Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 22;
+                ctx.strokeStyle = '#181818';
+                ctx.strokeText(text, c.width / 2, c.height / 2);
+                ctx.fillStyle = '#e8b948';
+                ctx.fillText(text, c.width / 2, c.height / 2);
+
+                const tex = new THREE.CanvasTexture(c);
+                tex.anisotropy = 4;
+                const geom = new THREE.PlaneGeometry(widthM, depthM);
+                geom.rotateX(-Math.PI / 2);
+                const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+                return new THREE.Mesh(geom, mat);
+            }
+
+            /* === ТЕРЕН И УЛИЦИ === */
+            const grassGeom = new THREE.PlaneGeometry(240, 240);
+            grassGeom.rotateX(-Math.PI / 2);
+            const grassMesh = new THREE.Mesh(
+                grassGeom,
+                new THREE.MeshStandardMaterial({ color: 0x4f7344, roughness: 0.96, metalness: 0.0 })
+            );
+            grassMesh.receiveShadow = true;
+            layers.site.add(grassMesh);
+
+            /* ул. „Д-р Пискюлиев“ (изток, +X) */
+            const streetX = xLotEast + STREET_W / 2;
+            const mainStreet = new THREE.Mesh(
+                new THREE.PlaneGeometry(STREET_W, 200).rotateX(-Math.PI / 2),
+                new THREE.MeshStandardMaterial({ color: 0x63666a, roughness: 0.92 })
+            );
+            mainStreet.position.set(streetX, 0.03, 0);
+            mainStreet.receiveShadow = true;
+            layers.site.add(mainStreet);
+
+            /* ул. „Парижка комуна“ (северно от 337/336, пресича „Д-р Пискюлиев“) */
+            const crossStreet = new THREE.Mesh(
+                new THREE.PlaneGeometry(200, CROSS_STREET_W).rotateX(-Math.PI / 2),
+                new THREE.MeshStandardMaterial({ color: 0x63666a, roughness: 0.92 })
+            );
+            crossStreet.position.set(0, 0.032, CROSS_STREET_Z);
+            crossStreet.receiveShadow = true;
+            layers.site.add(crossStreet);
+
+            /* Плоча / подложка на УПИ V-338 (бежова като в Revit) */
+            const upiMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(LOT_D, LOT_W).rotateX(-Math.PI / 2),
+                new THREE.MeshStandardMaterial({ color: 0xcbb08d, roughness: 0.95 })
+            );
+            upiMesh.position.set(0, 0.04, 0);
+            upiMesh.receiveShadow = true;
+            layers.site.add(upiMesh);
+            addLotOutline(xLotWest, xLotEast, zLotNorth, zLotSouth, 0.055, 0x5c4a35, 0.95);
+
+            /* Плоски кадастрални линии на съседните имоти (без полупрозрачни кутии) */
+            const northEdge337 = zLotNorth - 9.0;
+            const northEdge336 = CROSS_STREET_Z + CROSS_STREET_W / 2; // -22.0
+            const southEdge339 = zLotSouth + 10.5;
+            const southEdge310 = southEdge339 + 11.5;
+
+            // Север: УПИ IV-337 и УПИ 336
+            addLotOutline(xLotWest, xLotEast, northEdge337, zLotNorth, 0.05, 0x1e281b, 0.8);
+            addLotOutline(xLotWest, xLotEast, northEdge336, northEdge337, 0.05, 0x1e281b, 0.8);
+            // Юг: УПИ VI-339 и УПИ 310
+            addLotOutline(xLotWest, xLotEast, zLotSouth, southEdge339, 0.05, 0x1e281b, 0.8);
+            addLotOutline(xLotWest, xLotEast, southEdge339, southEdge310, 0.05, 0x1e281b, 0.8);
+            // Запад (заден двор): ПИ 335, 599, 600 („Модерен дом“)
+            addLotOutline(xLotWest - 24.0, xLotWest, northEdge336, zLotNorth - 2.0, 0.05, 0x1e281b, 0.72);
+            addLotOutline(xLotWest - 24.0, xLotWest, zLotNorth - 2.0, southEdge310, 0.05, 0x1e281b, 0.72);
+            // Отвъд ул. „Д-р Пискюлиев“ (изток) и северно от ул. „Парижка комуна“
+            const eastAcrossX = xLotEast + STREET_W;
+            addLotOutline(eastAcrossX, eastAcrossX + 20.0, northEdge336, zLotNorth, 0.05, 0x1e281b, 0.7);
+            addLotOutline(eastAcrossX, eastAcrossX + 20.0, zLotNorth, southEdge339, 0.05, 0x1e281b, 0.7);
+            addLotOutline(eastAcrossX, eastAcrossX + 20.0, southEdge339, southEdge310, 0.05, 0x1e281b, 0.7);
+            const crossNorthZ = CROSS_STREET_Z - CROSS_STREET_W / 2;
+            addLotOutline(xLotWest - 14.0, xLotEast, crossNorthZ - 20.0, crossNorthZ, 0.05, 0x1e281b, 0.7);
+            addLotOutline(eastAcrossX, eastAcrossX + 20.0, crossNorthZ - 20.0, crossNorthZ, 0.05, 0x1e281b, 0.7);
+
+            /* === НАДПИСИ НА УЛИЦИ И СТРЕЛКА СЕВЕР === */
+            const labelMain = createStreetLabelMesh('ул. Д-р Пискюлиев', 23.0, 5.2);
+            labelMain.position.set(streetX, 0.09, -4.5);
+            labelMain.rotation.y = Math.PI / 2;
+            layers.labels.add(labelMain);
+
+            /* Стрелка Север в световни координати (сочи строго Истински Север: world -Z) */
+            const arrowShape = new THREE.Shape();
+            arrowShape.moveTo(0, 3.0);
+            arrowShape.lineTo(1.1, -0.5);
+            arrowShape.lineTo(0.35, -0.15);
+            arrowShape.lineTo(0.24, -1.7);
+            arrowShape.lineTo(-0.24, -1.7);
+            arrowShape.lineTo(-0.35, -0.15);
+            arrowShape.lineTo(-1.1, -0.5);
+            arrowShape.closePath();
+            const arrowGeom = new THREE.ExtrudeGeometry(arrowShape, { depth: 0.35, bevelEnabled: false });
+            arrowGeom.rotateX(-Math.PI / 2);
+            const arrowMesh = new THREE.Mesh(
+                arrowGeom,
+                new THREE.MeshStandardMaterial({ color: 0xe6a117, roughness: 0.45, metalness: 0.1 })
+            );
+            arrowMesh.castShadow = true;
+            northWorldLayer.add(arrowMesh);
+            northWorldLayer.add(new THREE.LineSegments(
+                new THREE.EdgesGeometry(arrowGeom, 25),
+                new THREE.LineBasicMaterial({ color: 0x1a1a1a })
+            ));
+            const northWorldPos = localToWorld(streetX + 1.5, 0.08, 13.5);
+            northWorldLayer.position.set(...northWorldPos);
+
+            /* === СУТЕРЕН (-1) — 100% от парцела === */
+            layers.basement.add(makeBox(LOT_D, 3.20, LOT_W, 0, -3.20, 0, 0x8d9299, 0x3b3e42, {
+                transparent: true, opacity: 0.55, edgeOpacity: 0.7
+            }));
+
+            /* === ПРЕДНО ВИСОКО ТЯЛО (М/Г+9, пълна ширина 8.75 м, дълбочина 9.50 м) === */
+            const frontCenterX = (xTowerWest + xTowerEast) / 2;
+            layers.tower.add(makeBox(FRONT_BLOCK_D, TOWER_EAVE_H, LOT_W, frontCenterX, 0, 0, 0xdfd1c2, 0x1f1e1c));
+
+            /* Подпокривен скосен обем 25.29 -> 27.64 м (45° скос от ул. „Д-р Пискюлиев“ / изток) */
+            const xTowerRidge = xTowerEast - TOWER_SLOPE_RUN;
+            layers.tower.add(makeHexPrism(
+                [xTowerWest,  TOWER_EAVE_H,  zLotNorth],
+                [xTowerWest,  TOWER_EAVE_H,  zLotSouth],
+                [xTowerEast,  TOWER_EAVE_H,  zLotSouth],
+                [xTowerEast,  TOWER_EAVE_H,  zLotNorth],
+                [xTowerWest,  TOWER_RIDGE_H, zLotNorth],
+                [xTowerWest,  TOWER_RIDGE_H, zLotSouth],
+                [xTowerRidge, TOWER_RIDGE_H, zLotSouth],
+                [xTowerRidge, TOWER_RIDGE_H, zLotNorth],
+                0xdfd1c2, 0x1f1e1c
+            ));
+
+            /* Червена щрихована 45° равнина към улицата (леко отместена по нормала +X/+Y) */
+            const offT = 0.025 * Math.SQRT1_2;
+            layers.roofs.add(buildRoofQuad(
+                [xTowerEast  + offT, TOWER_EAVE_H  + offT, zLotSouth],
+                [xTowerEast  + offT, TOWER_EAVE_H  + offT, zLotNorth],
+                [xTowerRidge + offT, TOWER_RIDGE_H + offT, zLotNorth],
+                [xTowerRidge + offT, TOWER_RIDGE_H + offT, zLotSouth],
+                0x3a1810
+            ));
+
+            /* === ЗАДНО СТЪПАЛОВИДНО ТЯЛО (М/Г+5, дълбочина 6.50 м) ===
+               Калканът на юг (zLotSouth) е равен вертикално с високото тяло.
+               Отстъпите се прибират от СЕВЕР (УПИ IV-337) към ЮГ (УПИ VI-339). */
+            const rearCenterX = (xRearWest + xTowerWest) / 2;
+
+            // База (ет. 1–3, 0.00 -> 9.00 м, отстъп 3.00 м от IV-337, ширина 5.75 м)
+            const zBaseNorth = zLotNorth + REAR_NORTH_SETBACK;
+            const wBaseZ = zLotSouth - zBaseNorth;
+            layers.f1_3.add(makeBox(
+                REAR_BLOCK_D, REAR_BASE_H, wBaseZ,
+                rearCenterX, 0, (zBaseNorth + zLotSouth) / 2,
+                0xd8c8b6, 0x1f1e1c
+            ));
+
+            // 3 стъпки по 1.00 м отстъп от север и 3.00 м височина (47.65 -> 50.65 -> 53.65 -> 56.65)
+            [0, 1, 2].forEach((i) => {
+                const zN = zBaseNorth + (i + 1) * 1.00;
+                const wZ = zLotSouth - zN;
+                const yBot = REAR_BASE_H + i * REAR_STEP_H;
+                layers.steps.add(makeBox(
+                    REAR_BLOCK_D, REAR_STEP_H, wZ,
+                    rearCenterX, yBot, (zN + zLotSouth) / 2,
+                    0xe4d7c7, 0x1f1e1c
+                ));
+            });
+
+            // Завършек +2.65 м (56.65 -> 59.30 м) с 45° скос от СЕВЕР (IV-337) към ЮГ (VI-339)
+            const yRearStepTop = REAR_BASE_H + 3 * REAR_STEP_H;  // 18.00 м
+            const zStep3North  = zBaseNorth + 3.00;              // +1.625 м (6.00 м от IV-337)
+            const zRearRidge   = Math.min(zLotSouth - 0.10, zStep3North + REAR_SLOPE_RUN); // +4.275 м
+
+            layers.steps.add(makeHexPrism(
+                [xRearWest,  yRearStepTop, zStep3North],
+                [xRearWest,  yRearStepTop, zLotSouth],
+                [xTowerWest, yRearStepTop, zLotSouth],
+                [xTowerWest, yRearStepTop, zStep3North],
+                [xRearWest,  REAR_TOP_H,   zRearRidge],
+                [xRearWest,  REAR_TOP_H,   zLotSouth],
+                [xTowerWest, REAR_TOP_H,   zLotSouth],
+                [xTowerWest, REAR_TOP_H,   zRearRidge],
+                0xe4d7c7, 0x1f1e1c
+            ));
+
+            /* Червена щрихована 45° равнина към IV-337 (леко отместена по нормала -Z/+Y) */
+            const offR = 0.025 * Math.SQRT1_2;
+            layers.roofs.add(buildRoofQuad(
+                [xTowerWest, yRearStepTop + offR, zStep3North - offR],
+                [xRearWest,  yRearStepTop + offR, zStep3North - offR],
+                [xRearWest,  REAR_TOP_H   + offR, zRearRidge  - offR],
+                [xTowerWest, REAR_TOP_H   + offR, zRearRidge  - offR],
+                0x3a1810
+            ));
+
+            /* === ОРАЗМЕРЯВАНЕ И КАМЕРИ === */
+            function resize() {
+                const w = shell.clientWidth;
+                const h = shell.clientHeight;
+                if (w === 0 || h === 0) return;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h, false);
+            }
+            window.addEventListener('resize', resize);
+
+            const camPresets = {
+                overview:  { pos: localToWorld(24, 30, -46), target: localToWorld(4, 10, 0) },
+                street:    { pos: localToWorld(52, 16, -2),  target: localToWorld(5, 11, 0) },
+                north:     { pos: localToWorld(-2, 22, -46), target: localToWorld(2, 10, 0) },
+                courtyard: { pos: localToWorld(-42, 24, -22), target: localToWorld(0, 9.5, 0) },
+                south:     { pos: localToWorld(6, 16, 48),   target: localToWorld(4, 11, 0) },
+                top:       { pos: [0, 82, 0.01],             target: [0, 0, 0] }
+            };
+
+            const compassRing = document.getElementById('compassRing');
+            let lerpTarget = null;
+            let autoRotate = false;
+
+            function setCameraPreset(key) {
+                const p = camPresets[key];
+                if (!p) return;
+                lerpTarget = {
+                    pos: new THREE.Vector3(...p.pos),
+                    target: new THREE.Vector3(...p.target)
+                };
+            }
+
+            document.querySelectorAll('[data-layer]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const key = btn.getAttribute('data-layer');
+                    const active = btn.classList.toggle('active');
+                    if (layers[key]) layers[key].visible = active;
+                    if (key === 'labels') northWorldLayer.visible = active;
+                });
+            });
+
+            const camButtons = document.querySelectorAll('[data-cam]');
+            camButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    camButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    setCameraPreset(btn.getAttribute('data-cam'));
+                });
+            });
+
+            const btnAuto = document.getElementById('btnAutoRotate');
+            btnAuto.addEventListener('click', () => {
+                autoRotate = !autoRotate;
+                btnAuto.classList.toggle('active', autoRotate);
+                controls.autoRotate = autoRotate;
+                controls.autoRotateSpeed = 1.2;
+            });
+
+            document.getElementById('btnReset').addEventListener('click', () => {
+                camButtons.forEach(b => b.classList.remove('active'));
+                document.querySelector('[data-cam="overview"]').classList.add('active');
+                setCameraPreset('overview');
+            });
+
+            const sunSlider = document.getElementById('sunSlider');
+            const sunVal = document.getElementById('sunVal');
+            sunSlider.addEventListener('input', () => {
+                const val = Number(sunSlider.value);
+                sunVal.textContent = val + '°';
+                updateSun(val);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (lerpTarget) {
+                    camera.position.lerp(lerpTarget.pos, 0.08);
+                    controls.target.lerp(lerpTarget.target, 0.08);
+                    if (camera.position.distanceTo(lerpTarget.pos) < 0.05) {
+                        lerpTarget = null;
+                    }
+                }
+                controls.update();
+
+                /* Компасът сочи точно световния Север (world -Z) */
+                if (compassRing) {
+                    const dx = camera.position.x - controls.target.x;
+                    const dz = camera.position.z - controls.target.z;
+                    const azDeg = Math.atan2(dx, dz) * (180 / Math.PI);
+                    compassRing.style.transform = 'rotate(' + azDeg.toFixed(1) + 'deg)';
+                }
+
+                renderer.render(scene, camera);
+            }
+
+            window.addEventListener('load', () => {
+                resize();
+                animate();
+
+                const introVideo = document.getElementById('introVideo');
+                const btnPlayPause = document.getElementById('btnVideoPlayPause');
+                const btnMute = document.getElementById('btnVideoMute');
+
+                function updateVideoButtons() {
+                    if (!introVideo) return;
+                    if (btnPlayPause) {
+                        btnPlayPause.textContent = introVideo.paused ? '▶ Пусни' : '⏸ Пауза';
+                    }
+                    if (btnMute) {
+                        btnMute.textContent = introVideo.muted ? '🔇 Звук' : '🔊 Тихо';
+                    }
+                }
+
+                if (introVideo) {
+                    introVideo.muted = true;
+                    updateVideoButtons();
+
+                    if (btnPlayPause) {
+                        btnPlayPause.addEventListener('click', () => {
+                            if (introVideo.paused) {
+                                introVideo.play().catch(() => {});
+                            } else {
+                                introVideo.pause();
+                            }
+                            updateVideoButtons();
+                        });
+                    }
+
+                    if (btnMute) {
+                        btnMute.addEventListener('click', () => {
+                            introVideo.muted = !introVideo.muted;
+                            if (!introVideo.muted && introVideo.volume === 0) {
+                                introVideo.volume = 1;
+                            }
+                            updateVideoButtons();
+                        });
+                    }
+
+                    introVideo.addEventListener('play', updateVideoButtons);
+                    introVideo.addEventListener('pause', updateVideoButtons);
+                    introVideo.addEventListener('volumechange', updateVideoButtons);
+
+                    const playPromise = introVideo.play();
+                    if (playPromise !== undefined) {
+                        playPromise.then(updateVideoButtons).catch(() => {
+                            updateVideoButtons();
+                            const resume = (e) => {
+                                if (e.target.closest('.video-controls')) return;
+                                introVideo.play().catch(() => {});
+                                document.removeEventListener('click', resume);
+                                document.removeEventListener('touchstart', resume);
+                            };
+                            document.addEventListener('click', resume);
+                            document.addEventListener('touchstart', resume);
+                        });
+                    }
+                }
+            });
+            resize();
+        })();
+    </script>
+</body>
+</html>
